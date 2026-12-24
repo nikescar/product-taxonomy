@@ -56,6 +56,7 @@ module ProductTaxonomy
 
     desc "docs", "Generate documentation files"
     option :version, type: :string, desc: "The version of the documentation to generate"
+    option :locales, type: :array, default: ["en"], desc: "The locales to generate search indexes for (use 'all' for all)"
     def docs
       GenerateDocsCommand.new(options).run
     end

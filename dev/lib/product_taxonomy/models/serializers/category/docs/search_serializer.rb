@@ -6,21 +6,21 @@ module ProductTaxonomy
       module Docs
         module SearchSerializer
           class << self
-            def serialize_all
-              ProductTaxonomy::Category.all_depth_first.map { serialize(_1) }
+            def serialize_all(locale: "en")
+              ProductTaxonomy::Category.all_depth_first.map { serialize(_1, locale:) }
             end
 
             # @param [Category] category
             # @return [Hash]
-            def serialize(category)
+            def serialize(category, locale: "en")
               {
                 "searchIdentifier" => category.gid,
-                "title" => category.full_name,
+                "title" => category.full_name(locale:),
                 "url" => "?categoryId=#{CGI.escapeURIComponent(category.gid)}",
                 "category" => {
                   "id" => category.gid,
-                  "name" => category.name,
-                  "fully_qualified_type" => category.full_name,
+                  "name" => category.name(locale:),
+                  "fully_qualified_type" => category.full_name(locale:),
                   "depth" => category.level,
                 },
               }

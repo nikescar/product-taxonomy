@@ -6,21 +6,21 @@ module ProductTaxonomy
       module Docs
         module SearchSerializer
           class << self
-            def serialize_all
-              ProductTaxonomy::ReturnReason.all.map { serialize(_1) }
+            def serialize_all(locale: "en")
+              ProductTaxonomy::ReturnReason.all.map { serialize(_1, locale:) }
             end
 
             # @param [ReturnReason] return_reason
             # @return [Hash]
-            def serialize(return_reason)
+            def serialize(return_reason, locale: "en")
               {
                 "searchIdentifier" => return_reason.handle,
-                "title" => return_reason.name,
+                "title" => return_reason.name(locale:),
                 "url" => "?returnReasonHandle=#{CGI.escapeURIComponent(return_reason.handle)}",
                 "return_reason" => {
                   "handle" => return_reason.handle,
-                  "name" => return_reason.name,
-                  "description" => return_reason.description,
+                  "name" => return_reason.name(locale:),
+                  "description" => return_reason.description(locale:),
                 },
               }
             end

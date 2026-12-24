@@ -6,7 +6,10 @@ layout: default
   <div class="column column--taxonomy">
     <h2>Categories</h2>
     <div class="search-container">
-      <input class="search-container__input" type="text" id="search" placeholder="Loading…">
+      <div class="search-container__header">
+        <input class="search-container__input" type="text" id="search" placeholder="Loading…">
+        <select id="locale-select" class="search-container__locale" aria-label="Language"></select>
+      </div>
       <ul class="search-container__ul" id="search-results"></ul>
     </div>
 

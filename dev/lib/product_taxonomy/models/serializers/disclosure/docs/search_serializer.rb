@@ -6,21 +6,21 @@ module ProductTaxonomy
       module Docs
         module SearchSerializer
           class << self
-            def serialize_all
-              ProductTaxonomy::Disclosure.all.map { serialize(_1) }
+            def serialize_all(locale: "en")
+              ProductTaxonomy::Disclosure.all.map { serialize(_1, locale:) }
             end
 
             # @param [Disclosure] disclosure
             # @return [Hash]
-            def serialize(disclosure)
+            def serialize(disclosure, locale: "en")
               {
                 "searchIdentifier" => disclosure.public_id,
-                "title" => disclosure.name,
+                "title" => disclosure.name(locale:),
                 "url" => "?disclosureId=#{CGI.escapeURIComponent(disclosure.public_id)}",
                 "disclosure" => {
                   "public_id" => disclosure.public_id,
-                  "name" => disclosure.name,
-                  "description" => disclosure.description,
+                  "name" => disclosure.name(locale:),
+                  "description" => disclosure.description(locale:),
                 },
               }
             end

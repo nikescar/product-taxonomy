@@ -6,18 +6,18 @@ module ProductTaxonomy
       module Docs
         module SearchSerializer
           class << self
-            def serialize_all
-              ProductTaxonomy::Attribute.all.sort_by(&:name).map do |attribute|
-                serialize(attribute)
+            def serialize_all(locale: "en")
+              ProductTaxonomy::Attribute.all.sort_by { _1.name(locale:) }.map do |attribute|
+                serialize(attribute, locale:)
               end
             end
 
             # @param [Attribute] attribute
             # @return [Hash]
-            def serialize(attribute)
+            def serialize(attribute, locale: "en")
               {
                 "searchIdentifier" => attribute.handle,
-                "title" => attribute.name,
+                "title" => attribute.name(locale:),
                 "url" => "?attributeHandle=#{attribute.handle}",
                 "attribute" => {
                   "handle" => attribute.handle,

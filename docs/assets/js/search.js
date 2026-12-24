@@ -22,6 +22,11 @@ const initializeFuse = async (filename, keys) => {
 
 const searchDebounceMs = 200;
 
+export const reloadFuse = async (filename, keys) => {
+  fuseInstance = null;
+  await initializeFuse(filename, keys);
+};
+
 export const setupSearch = async (inputId, resultsId, filename, resetResource, searchLimit, keys) => {
   await initializeFuse(filename, keys);
 

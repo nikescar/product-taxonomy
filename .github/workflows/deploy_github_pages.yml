@@ -7,13 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  contents: write
 
 jobs:
   generate_docs:
@@ -22,6 +16,7 @@ jobs:
     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       with:
         lfs: true
+        fetch-depth: 0
     - uses: ruby/setup-ruby@d5126b9b3579e429dd52e51e68624dda2e05be25 # v1.267.0
       with:
         bundler-cache: true
@@ -29,7 +24,20 @@ jobs:
     - name: Generate docs
       run: |
         cd dev
-        bundle exec bin/product_taxonomy docs
+        bundle exec bin/product_taxonomy docs --locales en zh-CN zh-TW ko fr es de it ru
+        for version_dir in ../docs/_data/*/; do
+          version=$(basename "$version_dir")
+          [[ "$version" == "unstable" ]] && continue
+          [[ "$version" < "2026-08" ]] && continue
+          bundle exec bin/product_taxonomy docs --version "$version" --locales en zh-CN zh-TW ko fr es de it ru
+        done
+    - name: Remove old release data
+      run: |
+        for version_dir in docs/_data/*/; do
+          version=$(basename "$version_dir")
+          [[ "$version" == "unstable" ]] && continue
+          [[ "$version" < "2026-08" ]] && rm -rf "$version_dir"
+        done
     - name: Upload data
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
@@ -49,21 +57,42 @@ jobs:
         with:
           name: data
           path: docs/_data
-      - uses: actions/configure-pages@1f0c5cde4bc74cd7e1254d0cb4de8d49e9068c7d # v4.0.0
+      - name: Remove old release data
+        run: |
+          for version_dir in docs/_data/*/; do
+            version=$(basename "$version_dir")
+            [[ "$version" == "unstable" ]] && continue
+            [[ "$version" < "2026-08" ]] && rm -rf "$version_dir"
+          done
+          for version_dir in docs/_releases/*/; do
+            version=$(basename "$version_dir")
+            [[ "$version" == "unstable" ]] && continue
+            [[ "$version" < "2026-08" ]] && rm -rf "$version_dir"
+          done
       - name: Build with Jekyll
         run: |
           cd dev
           bundle exec jekyll build --source ../docs --destination ../_site --baseurl /product-taxonomy
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
-        with:
-          path: _site
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
-        id: deployment
+      - name: Push release data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          withdrawn=$(ruby -ryaml -e "puts (YAML.load_file('docs/_config.yml')['withdrawn_releases'] || []).join(' ')")
+          latest=""
+          for v in $(ls docs/_data/ | grep -v unstable | sort -r); do
+            echo " $withdrawn " | grep -qw "$v" || { latest="$v"; break; }
+          done
+          if [ -z "$latest" ]; then echo "No non-withdrawn release found"; exit 1; fi
+          mkdir -p "$latest"
+          cp -r "docs/_data/$latest/." "$latest/"
+          find "_site/releases/$latest" -name "*.json" | while read src; do
+            rel="${src#_site/releases/$latest/}"
+            dest="$latest/$rel"
+            mkdir -p "$(dirname "$dest")"
+            cp "$src" "$dest"
+          done
+          git checkout --orphan release-new
+          git rm -rf --cached . --quiet 2>/dev/null || true
+          git add "$latest/"
+          git commit -m "data: $latest"
+          git push --force origin HEAD:release

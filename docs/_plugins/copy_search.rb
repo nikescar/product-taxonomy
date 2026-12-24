@@ -11,7 +11,10 @@ Jekyll::Hooks.register(:site, :post_write) do |site|
     target_dir = File.join(site_dest, "releases", version)
     Dir.mkdir(target_dir) unless Dir.exist?(target_dir)
 
-    ["search_index.json", "attribute_search_index.json", "return_reason_search_index.json", "disclosure_search_index.json", "value_search_index.json"].each do |file|
+    base_files = ["locales.json", "search_index.json", "attribute_search_index.json", "return_reason_search_index.json", "disclosure_search_index.json", "value_search_index.json"]
+    locale_files = Dir.glob(File.join(version_dir, "*_index.*.json")).map { |f| File.basename(f) }
+
+    (base_files + locale_files).uniq.each do |file|
       source_file = File.join(version_dir, file)
       target_file = File.join(target_dir, file)
 

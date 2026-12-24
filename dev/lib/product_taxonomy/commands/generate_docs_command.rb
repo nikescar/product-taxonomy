@@ -14,10 +14,17 @@ module ProductTaxonomy
       super
 
       @version = validate_and_sanitize_version!(options[:version]) || UNSTABLE
+      @locales = if options[:locales] == ["all"]
+        glob = Dir.glob(File.expand_path("localizations/categories/*.yml", ProductTaxonomy.data_path))
+        glob.map { File.basename(_1, ".yml") }
+      else
+        Array(options[:locales] || ["en"])
+      end
     end
 
     def execute
       logger.info("Version: #{@version}")
+      logger.info("Locales: #{@locales.join(", ")}")
 
       load_taxonomy
       generate_data_files
@@ -95,6 +102,37 @@ module ProductTaxonomy
       logger.info("Generating value search index...")
       value_search_index_json = JSON.fast_generate(Serializers::Value::Docs::SearchSerializer.serialize_all)
       File.write("#{data_target}/value_search_index.json", value_search_index_json + "\n")
+
+      (@locales - ["en"]).each { generate_locale_search_indexes(data_target, _1) }
+
+      logger.info("Generating locales index...")
+      File.write("#{data_target}/locales.json", JSON.fast_generate(["en"] + (@locales - ["en"]).sort) + "\n")
+    end
+
+    def generate_locale_search_indexes(data_target, locale)
+      logger.info("Generating search indexes for locale: #{locale}...")
+      suffix = ".#{locale}"
+
+      File.write(
+        "#{data_target}/search_index#{suffix}.json",
+        JSON.fast_generate(Serializers::Category::Docs::SearchSerializer.serialize_all(locale:)) + "\n",
+      )
+      File.write(
+        "#{data_target}/attribute_search_index#{suffix}.json",
+        JSON.fast_generate(Serializers::Attribute::Docs::SearchSerializer.serialize_all(locale:)) + "\n",
+      )
+      File.write(
+        "#{data_target}/return_reason_search_index#{suffix}.json",
+        JSON.fast_generate(Serializers::ReturnReason::Docs::SearchSerializer.serialize_all(locale:)) + "\n",
+      )
+      File.write(
+        "#{data_target}/value_search_index#{suffix}.json",
+        JSON.fast_generate(Serializers::Value::Docs::SearchSerializer.serialize_all(locale:)) + "\n",
+      )
+      File.write(
+        "#{data_target}/disclosure_search_index#{suffix}.json",
+        JSON.fast_generate(Serializers::Disclosure::Docs::SearchSerializer.serialize_all(locale:)) + "\n",
+      )
     end
 
     def generate_release_folder
